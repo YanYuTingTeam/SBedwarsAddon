@@ -1,0 +1,40 @@
+name: SBedwarsAddon
+main: cn.mcyyt.sbedwarsaddon.Main
+version: ${version}
+authors: [NanChi765]
+description: Addon for ScreamingBedwars - Visit mc.mcyyt.cn for more info
+website: mc.mcyyt.cn
+
+# BedWars / ProtocolLib 改为软依赖: 缺少时插件会在 onEnable 里自行禁用, 而不是让服务器启动失败
+softdepend: [BedWars, ProtocolLib, PlaceholderAPI]
+commands:
+  bwsba:
+    description: SBedwarsAddon main command
+    usage: /bwsba help
+    aliases: [sba, sbwaddon]
+  bedwarsscoreboardaddon:
+  bwsbatp:
+    description: Teleport helper used by the in-game map editor
+    usage: /bwsbatp <map> <x> <y> <z> <yaw> <pitch>
+    permission: bedwarsscoreboardaddon.teleport
+  shout:
+  rejoin:
+permissions:
+  bedwarsscoreboardaddon.reload:
+    default: op
+  bedwarsscoreboardaddon.edit:
+    default: op
+  bedwarsscoreboardaddon.teleport:
+    default: op
+  bedwarsscoreboardaddon.shop.list:
+    default: op
+  bedwarsscoreboardaddon.shop.set:
+    default: op
+  bedwarsscoreboardaddon.shop.remove:
+    default: op
+  bedwarsscoreboardaddon.spawner.list:
+    default: op
+  bedwarsscoreboardaddon.spawner.set:
+    default: op
+  bedwarsscoreboardaddon.spawner.remove:
+    default: op

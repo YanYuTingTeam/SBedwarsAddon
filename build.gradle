@@ -1,0 +1,55 @@
+plugins {
+    id 'java'
+}
+
+group = 'cn.mcyyt'
+version = '1.1.0'
+description = 'Addon for ScreamingBedwars - Visit mc.mcyyt.cn for more info'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // All compile dependencies are kept in lib/ so the project builds offline.
+    // lib/BedWars-API-0.2.42.2.jar        - ScreamingBedwars API (compile only, provided by the server)
+    // lib/spigot-api-1.12.2.jar           - Bukkit API
+    // lib/ProtocolLib-5.3.0.jar           - packet API (provided by the server)
+    // lib/PlaceholderAPI-2.11.6.jar       - optional soft dependency
+    // lib/lombok-1.18.38.jar              - annotation processor
+    compileOnly files(
+            'lib/BedWars-API-0.2.42.2.jar',
+            'lib/spigot-api-1.12.2.jar',
+            'lib/ProtocolLib-5.3.0.jar',
+            'lib/PlaceholderAPI-2.11.6.jar',
+            'lib/lombok-1.18.38.jar',
+            'lib/worldedit-bukkit-6.1.9.jar',
+            'lib/SBedwarsXP-1.1.0.jar'
+    )
+    annotationProcessor files('lib/lombok-1.18.38.jar')
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.annotationProcessorPath = files('lib/lombok-1.18.38.jar')
+    if (JavaVersion.current().isJava9Compatible()) {
+        options.release = 8
+    }
+    options.compilerArgs += ['-Xlint:none']
+}
+
+processResources {
+    filteringCharset = 'UTF-8'
+    filesMatching('plugin.yml') {
+        expand(version: project.version)
+    }
+}
+
+jar {
+    archiveFileName = "SBedwarsAddon-${project.version}.jar"
+}
