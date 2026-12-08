@@ -72,6 +72,7 @@ public class LobbyScoreBoard implements Listener {
     private void updateScoreboard(Player player, Game game) {
         BedwarsRel.getInstance().getConfig().set("lobby-scoreboard.title", title);
         ScoreboardUtil.setLobbyScoreboard(player, title.replace("{game}", game.getName()), getLines(player, game), game);
+        cn.mcyyt.sbedwarsaddon.listener.EventListener.syncLobbyTeamWool(player, game);
     }
 
     private List<String> getLines(Player player, Game game) {

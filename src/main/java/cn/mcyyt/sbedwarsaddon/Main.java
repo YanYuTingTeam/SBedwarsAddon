@@ -254,5 +254,6 @@ public class Main extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new Compass(), this);
         Bukkit.getPluginManager().registerEvents(new Title(), this);
         Bukkit.getPluginManager().registerEvents(new KillSoulItem(), this);
+        Bukkit.getPluginManager().registerEvents(new MotdManager(), this);
     }
 }

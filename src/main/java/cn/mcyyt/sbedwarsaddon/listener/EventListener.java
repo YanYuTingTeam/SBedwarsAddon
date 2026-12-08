@@ -1,6 +1,7 @@
 package cn.mcyyt.sbedwarsaddon.listener;
 
 import io.github.bedwarsrel.BedwarsRel;
+import io.github.bedwarsrel.events.BedwarsPlayerJoinedTeamEvent;
 import io.github.bedwarsrel.game.Game;
 import io.github.bedwarsrel.game.GameState;
 import io.github.bedwarsrel.game.Team;
@@ -35,6 +36,56 @@ import org.bukkit.scheduler.BukkitRunnable;
 import java.util.Optional;
 
 public class EventListener implements Listener {
+
+    /**
+     * 同步玩家在等待大厅物品栏第 2 格(slot 1)的队伍颜色羊毛.
+     * 同时由 BedwarsPlayerJoinTeamEvent 与 LobbyScoreBoard 定时刷新调用, 保证首次选队和每次换队 100% 立即生效.
+     */
+    public static void syncLobbyTeamWool(Player player, Game game) {
+        if (player == null || !player.isOnline() || game == null || game.getState() != GameState.WAITING) {
+            return;
+        }
+        Team team = game.getPlayerTeam(player);
+        if (team == null) {
+            return;
+        }
+        short woolData = team.getColor().getDyeColor().getWoolData();
+        String expectedName = team.getChatColor() + team.getName();
+
+        ItemStack current = player.getInventory().getItem(1);
+        if (current != null && current.getType() == Material.WOOL && current.getDurability() == woolData
+                && current.hasItemMeta() && expectedName.equals(current.getItemMeta().getDisplayName())) {
+            return;
+        }
+        // 如果第 2 格原来放的是 OP 的快速开局钻石, 把它顺手挪到第 5 格(slot 4)以免覆盖丢失
+        if (current != null && current.getType() == Material.DIAMOND
+                && (player.getInventory().getItem(4) == null || player.getInventory().getItem(4).getType() == Material.AIR)) {
+            player.getInventory().setItem(4, current);
+        }
+
+        ItemStack wool = new ItemStack(Material.WOOL, 1, woolData);
+        org.bukkit.inventory.meta.ItemMeta meta = wool.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(expectedName);
+            wool.setItemMeta(meta);
+        }
+        player.getInventory().setItem(1, wool);
+        player.updateInventory();
+    }
+
+    /**
+     * 等待大厅选队伍后, 在物品栏第 2 格(slot 1)放入对应队伍颜色的羊毛方块.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onLobbyTeamSelectWool(org.screamingsandals.bedwars.api.events.BedwarsPlayerJoinTeamEvent e) {
+        org.screamingsandals.bedwars.api.game.Game apiGame = e.getGame();
+        Player player = e.getPlayer();
+        if (apiGame == null || player == null) {
+            return;
+        }
+        Game game = BedwarsRel.getInstance().getGameManager().wrap(apiGame);
+        Bukkit.getScheduler().runTaskLater(Main.getInstance(), () -> syncLobbyTeamWool(player, game), 2L);
+    }
 
     @EventHandler(priority = EventPriority.HIGHEST)
     public void onCommandPreprocess(PlayerCommandPreprocessEvent e) {

@@ -19,6 +19,13 @@ import java.util.UUID;
  */
 public class HolographicAPI {
 
+    /**
+     * 原版 SBA 的全息使用正常大小的非 Marker 盔甲架(高 1.975 格), 所有调用方传入的 Y 都减去了约 1.25~1.75;
+     * 本类改用 Marker 盔甲架(高度 0)避免碰撞箱挡交互, 因此文字全息需要补偿 +1.975 格高度,
+     * 否则「保护你的床！」等全息会掉到床下面.
+     */
+    private static final double MARKER_TEXT_Y_COMPENSATION = 1.975D;
+
     private Location location;
     private String title;
     private List<ItemStack> equipment;
@@ -40,7 +47,10 @@ public class HolographicAPI {
             return;
         }
         try {
-            entity = (ArmorStand) location.getWorld().spawnEntity(location, EntityType.ARMOR_STAND);
+            Location spawnLoc = title != null
+                    ? location.clone().add(0.0D, MARKER_TEXT_Y_COMPENSATION, 0.0D)
+                    : location;
+            entity = (ArmorStand) spawnLoc.getWorld().spawnEntity(spawnLoc, EntityType.ARMOR_STAND);
             entity.setVisible(false);
             entity.setGravity(false);
             entity.setSmall(true);
@@ -158,7 +168,10 @@ public class HolographicAPI {
         }
         this.location = loc.clone();
         if (entity != null && !entity.isDead()) {
-            entity.teleport(loc);
+            Location targetLoc = title != null
+                    ? loc.clone().add(0.0D, MARKER_TEXT_Y_COMPENSATION, 0.0D)
+                    : loc;
+            entity.teleport(targetLoc);
         } else {
             spawn();
         }

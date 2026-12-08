@@ -47,6 +47,8 @@ public class EditGame implements Listener {
     }
 
     public static void editGame(Player player, Game game) {
+        // 先调用 ScreamingBedWars 的 /bw admin <地图> edit 进入真实编辑会话, 否则后续所有 /bw admin 子命令都会被 SBW 拒绝
+        Bukkit.dispatchCommand(player, "bw admin " + game.getName() + " edit");
         openMenu(player, game);
         removeEditItem(player);
         giveItems(player, game);
@@ -151,23 +153,37 @@ public class EditGame implements Listener {
 
     private static void openEditGameSpawner(Player player, Game game) {
         Inventory inventory = Bukkit.createInventory(null, 54, game.getName());
-        FileConfiguration config = BedwarsRel.getInstance().getConfig();
         int i = 10;
-        for (String key : BedwarsRel.getInstance().getConfig().getConfigurationSection("resource").getKeys(false)) {
-            try {
-                ItemStack itemStack = ItemStack.deserialize((Map<String, Object>) config.getList("resource." + key + ".item").get(0));
-                ItemMeta itemMeta = itemStack.getItemMeta();
-                List<String> lore = new ArrayList<>();
-                String line = key;
-                line = "§" + line.replaceAll("(.{1})", "$1§");
-                lore.add(line.substring(0, line.length() - 1));
-                if (itemMeta.hasLore()) {
-                    lore.addAll(itemMeta.getLore());
-                    lore.add("");
+        try {
+            for (org.screamingsandals.bedwars.api.game.ItemSpawnerType spawnerType
+                    : org.screamingsandals.bedwars.api.BedwarsAPI.getInstance().getItemSpawnerTypes()) {
+                if (spawnerType == null) {
+                    continue;
                 }
-                lore.add(Config.getLanguage("item.edit_game.lore.set"));
-                itemMeta.setLore(lore);
-                itemStack.setItemMeta(itemMeta);
+                String key = spawnerType.getConfigKey();
+                ItemStack itemStack = spawnerType.getStack();
+                if (itemStack == null || itemStack.getType() == Material.AIR) {
+                    itemStack = new ItemStack(spawnerType.getMaterial() != null ? spawnerType.getMaterial() : Material.IRON_INGOT);
+                } else {
+                    itemStack = itemStack.clone();
+                }
+                ItemMeta itemMeta = itemStack.getItemMeta();
+                if (itemMeta != null) {
+                    if (spawnerType.getItemName() != null && !spawnerType.getItemName().isEmpty()) {
+                        itemMeta.setDisplayName(spawnerType.getItemBoldName());
+                    }
+                    List<String> lore = new ArrayList<>();
+                    String line = key;
+                    line = "§" + line.replaceAll("(.{1})", "$1§");
+                    lore.add(line.substring(0, line.length() - 1));
+                    if (itemMeta.hasLore()) {
+                        lore.addAll(itemMeta.getLore());
+                        lore.add("");
+                    }
+                    lore.add(Config.getLanguage("item.edit_game.lore.set"));
+                    itemMeta.setLore(lore);
+                    itemStack.setItemMeta(itemMeta);
+                }
                 if (i == 17) {
                     i = 19;
                 } else if (i == 26) {
@@ -179,8 +195,8 @@ public class EditGame implements Listener {
                 }
                 inventory.setItem(i, itemStack);
                 i++;
-            } catch (Exception e) {
             }
+        } catch (Throwable ignored) {
         }
         ItemStack itemStack = new ItemStack(Material.ARROW);
         ItemMeta itemMeta = itemStack.getItemMeta();
@@ -501,11 +517,11 @@ public class EditGame implements Listener {
                 switch (slot) {
                     case 11:
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bw setlobby " + game_name);
+                        Bukkit.dispatchCommand(player, "bw admin " + game_name + " lobby");
                         Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                         break;
                     case 12:
-                        openAnvilInventory(player, Config.getLanguage("anvil.edit_game.set_mix_players"), "bw setminplayers " + game_name + " {value}");
+                        openAnvilInventory(player, Config.getLanguage("anvil.edit_game.set_mix_players"), "bw admin " + game_name + " minplayers {value}");
                         break;
                     case 13:
                         openEditTeamsMenu(player, game);
@@ -518,7 +534,7 @@ public class EditGame implements Listener {
                         break;
                     case 20:
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bedwarsscoreboardaddon:bwsba shop set item " + game_name);
+                        Bukkit.dispatchCommand(player, "bw admin " + game_name + " store add");
                         Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                         break;
                     case 22:
@@ -526,25 +542,31 @@ public class EditGame implements Listener {
                         break;
                     case 23:
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bw setregion " + game_name + " loc1");
+                        Bukkit.dispatchCommand(player, "bw admin " + game_name + " pos1");
                         Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                         break;
                     case 24:
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bw setregion " + game_name + " loc2");
+                        Bukkit.dispatchCommand(player, "bw admin " + game_name + " pos2");
                         Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                         break;
                     case 39:
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bw save " + game_name);
+                        Bukkit.dispatchCommand(player, "bw admin " + game_name + " save");
                         break;
                     case 40:
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bw start " + game_name);
+                        if (game.getDelegate() != null) {
+                            game.getDelegate().start();
+                            player.sendMessage(ColorUtil.color("&a已启动游戏: &f" + game_name));
+                        }
                         break;
                     case 41:
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bw stop " + game_name);
+                        if (game.getDelegate() != null) {
+                            game.getDelegate().stop();
+                            player.sendMessage(ColorUtil.color("&c已停止游戏: &f" + game_name));
+                        }
                         break;
                     default:
                         break;
@@ -564,10 +586,10 @@ public class EditGame implements Listener {
                 if (itemStack != null && !itemStack.getType().equals(Material.AIR)) {
                     ItemMeta itemMeta = itemStack.getItemMeta();
                     if (itemMeta.getLore().get(0).equals("§0")) {
-                        openAnvilInventory(player, Config.getLanguage("anvil.edit_game.set_team_name"), "bw addteam " + game_name + " {value} " + ColorUtil.removeColor(itemMeta.getDisplayName()));
+                        openAnvilInventory(player, Config.getLanguage("anvil.edit_game.set_team_name"), "bw admin " + game_name + " team add {value} " + ColorUtil.removeColor(itemMeta.getDisplayName()));
                     } else if (itemMeta.getLore().get(0).equals("§1")) {
                         player.closeInventory();
-                        Bukkit.dispatchCommand(player, "bw removeteam " + game_name + " " + ColorUtil.removeColor(itemMeta.getDisplayName()));
+                        Bukkit.dispatchCommand(player, "bw admin " + game_name + " team remove " + ColorUtil.removeColor(itemMeta.getDisplayName()));
                         Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                     }
                 }
@@ -586,7 +608,7 @@ public class EditGame implements Listener {
                 if (itemStack != null && !itemStack.getType().equals(Material.AIR)) {
                     ItemMeta itemMeta = itemStack.getItemMeta();
                     player.closeInventory();
-                    Bukkit.dispatchCommand(player, "bw setbed " + game_name + " " + ColorUtil.removeColor(itemMeta.getDisplayName()));
+                    Bukkit.dispatchCommand(player, "bw admin " + game_name + " team bed " + ColorUtil.removeColor(itemMeta.getDisplayName()));
                     Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                 }
             }
@@ -604,7 +626,7 @@ public class EditGame implements Listener {
                 if (itemStack != null && !itemStack.getType().equals(Material.AIR)) {
                     ItemMeta itemMeta = itemStack.getItemMeta();
                     player.closeInventory();
-                    Bukkit.dispatchCommand(player, "bw setspawn " + game_name + " " + ColorUtil.removeColor(itemMeta.getDisplayName()));
+                    Bukkit.dispatchCommand(player, "bw admin " + game_name + " team spawn " + ColorUtil.removeColor(itemMeta.getDisplayName()));
                     Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                 }
             }
@@ -622,7 +644,7 @@ public class EditGame implements Listener {
                 if (itemStack != null && !itemStack.getType().equals(Material.AIR)) {
                     ItemMeta itemMeta = itemStack.getItemMeta();
                     player.closeInventory();
-                    Bukkit.dispatchCommand(player, "bw setspawner " + game_name + " " + itemMeta.getLore().get(0).replace("§", ""));
+                    Bukkit.dispatchCommand(player, "bw admin " + game_name + " spawner add " + itemMeta.getLore().get(0).replace("§", ""));
                     Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                 }
             }
@@ -671,19 +693,26 @@ public class EditGame implements Listener {
                         if (packet.getIntegers().read(1) == 2) {
                             if (itemStack != null && !itemStack.getType().equals(Material.AIR)) {
                                 ItemMeta itemMeta = itemStack.getItemMeta();
-                                player.closeInventory();
-                                if (itemMeta.getDisplayName() != null) {
-                                    String command = itemMeta.getLore().get(0).replace("§", "").replace("{value}", itemMeta.getDisplayName());
-                                    String[] args = command.split(" ");
-                                    if (args.length == 5 && args[1].equalsIgnoreCase("addteam")) {
-                                        openAnvilInventory(player, Config.getLanguage("anvil.edit_game.set_team_max_players"), command + " {value}");
-                                    } else {
-                                        Bukkit.dispatchCommand(player, command);
-                                        Game game = BedwarsRel.getInstance().getGameManager().getGame(args[2]);
-                                        if (game != null) {
-                                            Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
+                                if (itemMeta != null && itemMeta.getDisplayName() != null && itemMeta.hasLore() && !itemMeta.getLore().isEmpty()) {
+                                    final String command = itemMeta.getLore().get(0).replace("§", "").replace("{value}", itemMeta.getDisplayName());
+                                    final String[] args = command.split(" ");
+                                    // 切回主线程执行关闭界面与命令, 避免 Paper 1.12.2 异步线程报错
+                                    Bukkit.getScheduler().runTask(Main.getInstance(), () -> {
+                                        player.closeInventory();
+                                        // bw admin <game> team add <teamName> <color> -> 下一步输入队伍人数
+                                        if (args.length == 7 && args[1].equalsIgnoreCase("admin")
+                                                && args[3].equalsIgnoreCase("team") && args[4].equalsIgnoreCase("add")) {
+                                            openAnvilInventory(player, Config.getLanguage("anvil.edit_game.set_team_max_players"), command + " {value}");
+                                        } else {
+                                            Bukkit.dispatchCommand(player, command);
+                                            if (args.length >= 3) {
+                                                Game game = BedwarsRel.getInstance().getGameManager().getGame(args[2]);
+                                                if (game != null) {
+                                                    Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
+                                                }
+                                            }
                                         }
-                                    }
+                                    });
                                 }
                             }
                         }

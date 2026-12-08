@@ -59,6 +59,31 @@ do_not_drink_randomevent_same_effect: true
 fast_respawn: true
 
 
+#子服 MOTD 管理 (用于配合外部跨服匹配/加入插件识别本服房间余量)
+#启用后会覆盖 ScreamingBedWars 自带的 Bungee MOTD
+#可用变量:
+#  {waiting}    等待中房间总数
+#  {available}  有空位的等待中房间数
+#  {full}       已满人的等待中房间数
+#  {running}    运行中房间数
+#  {rebuilding} 重建中房间数
+#  {total}      已启用房间总数
+#  {players}    子服当前在线人数
+#  {maxplayers} 子服最大人数
+motd:
+  enabled: true
+  # 正常状态 (有多个可加入的等待中房间)
+  waiting: "&a等待加入 &7({available}/{total})"
+  # 仅剩最后 1 个等待中房间 (未满，仍有空位)
+  last_room_waiting: "&e仅剩最后1个房间可加入"
+  # 仅剩最后 1 个等待中房间且已满人
+  last_room_full: "&6仅剩最后1个房间已满"
+  # 所有房间都已满人或均在运行/重建中 (无任何可用空位)
+  all_full: "&c所有房间已满"
+  # 无任何已启用房间
+  no_game: "&c无可用房间"
+
+
 #聊天格式
 chat_format:
 

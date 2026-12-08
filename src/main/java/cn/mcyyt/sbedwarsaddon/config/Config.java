@@ -33,6 +33,12 @@ public class Config {
     public static boolean clear_bottle;
     public static boolean do_not_drink_randomevent_same_effect;
     public static boolean fast_respawn;
+    public static boolean motd_enabled;
+    public static String motd_waiting;
+    public static String motd_last_room_waiting;
+    public static String motd_last_room_full;
+    public static String motd_all_full;
+    public static String motd_no_game;
     public static String date_format;
     public static boolean chat_format_enabled;
     public static boolean chat_format_chat_lobby;
@@ -346,6 +352,12 @@ public class Config {
         clear_bottle = config.getBoolean("clear_bottle");
         do_not_drink_randomevent_same_effect = config.getBoolean("do_not_drink_randomevent_same_effect");
         fast_respawn = config.getBoolean("fast_respawn");
+        motd_enabled = config.getBoolean("motd.enabled", false);
+        motd_waiting = ColorUtil.color(config.getString("motd.waiting", "&a等待加入 &7({available}/{total})"));
+        motd_last_room_waiting = ColorUtil.color(config.getString("motd.last_room_waiting", "&e仅剩最后1个房间可加入"));
+        motd_last_room_full = ColorUtil.color(config.getString("motd.last_room_full", "&6仅剩最后1个房间已满"));
+        motd_all_full = ColorUtil.color(config.getString("motd.all_full", "&c所有房间已满"));
+        motd_no_game = ColorUtil.color(config.getString("motd.no_game", "&c无可用房间"));
         date_format = config.getString("date_format");
         chat_format_enabled = config.getBoolean("chat_format.enabled");
         chat_format_chat_lobby = config.getBoolean("chat_format.chat.lobby");
