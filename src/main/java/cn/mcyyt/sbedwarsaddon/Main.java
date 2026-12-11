@@ -16,6 +16,7 @@ import cn.mcyyt.sbedwarsaddon.manager.ArenaManager;
 import cn.mcyyt.sbedwarsaddon.manager.EditHolographicManager;
 import cn.mcyyt.sbedwarsaddon.manager.HolographicManager;
 import cn.mcyyt.sbedwarsaddon.menu.MenuManager;
+import cn.mcyyt.sbedwarsaddon.statistics.StatisticsManager;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.World;
@@ -46,6 +47,8 @@ public class Main extends JavaPlugin {
     private MenuManager menuManager;
     @Getter
     private LocaleConfig localeConfig;
+    @Getter
+    private StatisticsManager statisticsManager;
 
     @Override
     public FileConfiguration getConfig() {
@@ -65,6 +68,7 @@ public class Main extends JavaPlugin {
         holographicManager = new HolographicManager();
         menuManager = new MenuManager();
         localeConfig = new LocaleConfig();
+        statisticsManager = new StatisticsManager();
         Main.getInstance().getLocaleConfig().loadLocaleConfig();
 
         printMessage("§b  SBedwarsAddon §fv" + getDescription().getVersion() + " §7| §f作者: §aNanChi765 §7(原作者: Ram, YukiEnd)");
@@ -93,6 +97,9 @@ public class Main extends JavaPlugin {
         });
         for (Arena arena : new ArrayList<>(arenaManager.getArenas().values())) {
             arena.onEnd();
+        }
+        if (statisticsManager != null) {
+            statisticsManager.shutdown();
         }
         editHolographicManager.removeAll();
     }
@@ -151,6 +158,7 @@ public class Main extends JavaPlugin {
             e.printStackTrace();
             return;
         }
+        statisticsManager.initialize();
         try {
             printMessage(prefix + getLocaleConfig().getLanguage("register_listener"));
             this.registerEvents();
@@ -192,6 +200,9 @@ public class Main extends JavaPlugin {
             world.setGameRuleValue("doWeatherCycle", "false");
             world.setGameRuleValue("doFireTick", "false");
             world.setGameRuleValue("doMobSpawning", "false");
+            if (Config.disable_advancements) {
+                world.setGameRuleValue("announceAdvancements", "false");
+            }
         }
 
         // 兜底：不管是正常倒计时开局、管理员用开局道具/指令强开，还是插件中途加载，
@@ -255,5 +266,6 @@ public class Main extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new Title(), this);
         Bukkit.getPluginManager().registerEvents(new KillSoulItem(), this);
         Bukkit.getPluginManager().registerEvents(new MotdManager(), this);
+        Bukkit.getPluginManager().registerEvents(new DisableAdvancements(), this);
     }
 }

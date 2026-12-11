@@ -67,7 +67,7 @@ public class PlayerGameStorage {
 
     public void onDie(Player player) {
         addDies(player.getName(), 1);
-        setHighestKillStreak(player.getName(), 0);
+        resetKillStreak(player.getName());
     }
 
     // 增加连杀数

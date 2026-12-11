@@ -93,6 +93,9 @@ public class Arena {
     // 用于获取最终结算时 排列玩家击杀数 标题"最终击杀"的队伍颜色...
     @Getter
     private Map<String, Team> playerNameTeams = new HashMap<>();
+    // 记录本局参与玩家的 UUID, 方便局末战绩持久化统计
+    @Getter
+    private Map<String, UUID> playerNameUuids = new HashMap<>();
     // 恶意破坏方块
     @Getter
     private FriendlyBreak friendlyBreak;
@@ -138,6 +141,17 @@ public class Arena {
         friendlyBreak = new FriendlyBreak(this);
         teleportTask = new TeleportTask(this);
         hurtTracker = new HurtTracker(this);
+
+        // 记录开局时所有参与玩家的队伍和 UUID
+        for (Player p : game.getPlayers()) {
+            if (p != null) {
+                playerNameUuids.put(p.getName(), p.getUniqueId());
+                Team team = game.getPlayerTeam(p);
+                if (team != null) {
+                    playerNameTeams.put(p.getName(), team);
+                }
+            }
+        }
     }
 
     public void startTimerCountdown() {
@@ -359,7 +373,7 @@ public class Arena {
                     if (game.getState() == GameState.STOPPED || playerGameStorage == null) return;
                     game.getPlayers().forEach(player ->
                             Utils.sendTitle(player, 1.0, 2.0, 1.0,
-                                    "&c最高连杀： " + playerGameStorage.getKillStreaks().getOrDefault(player.getName(), 0),
+                                    "&c最高连杀： " + playerGameStorage.getHighestKillStreak(player.getName()),
                                     "&eKDA： &c" + calculateSpecialKda(player.getName())));
                 }, baseDelay + delayBetween);
 
@@ -404,6 +418,10 @@ public class Arena {
                     }
                 }
             }
+        }
+        // 持久化统计结算与 BedwarsRel 风格局末统计面板
+        if (Main.getInstance().getStatisticsManager() != null) {
+            Main.getInstance().getStatisticsManager().recordGameOver(this, e.getWinner());
         }
     }
 

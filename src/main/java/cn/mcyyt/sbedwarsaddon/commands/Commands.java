@@ -6,6 +6,8 @@ import cn.mcyyt.sbedwarsaddon.Main;
 import cn.mcyyt.sbedwarsaddon.arena.Arena;
 import cn.mcyyt.sbedwarsaddon.config.Config;
 import cn.mcyyt.sbedwarsaddon.edit.EditGame;
+import cn.mcyyt.sbedwarsaddon.statistics.PlayerStatistic;
+import cn.mcyyt.sbedwarsaddon.statistics.StatisticsManager;
 import cn.mcyyt.sbedwarsaddon.utils.ColorUtil;
 import cn.mcyyt.sbedwarsaddon.utils.Utils;
 import org.bukkit.Bukkit;
@@ -61,6 +63,9 @@ public class Commands implements CommandExecutor {
             case "edit":
                 handleEdit(sender, args);
                 break;
+            case "stats":
+                handleStats(sender, args);
+                break;
             default:
                 sendPrefixed(sender, Config.getLanguage("commands.message.help.unknown"));
                 break;
@@ -101,6 +106,9 @@ public class Commands implements CommandExecutor {
         if (!checkPermission(sender, PERM_RELOAD)) return;
 
         Config.loadConfig();
+        if (Main.getInstance().getStatisticsManager() != null) {
+            Main.getInstance().getStatisticsManager().initialize();
+        }
 
         Bukkit.getOnlinePlayers().stream()
                 .filter(p -> Main.getInstance().getMenuManager().isOpen(p))
@@ -111,6 +119,43 @@ public class Commands implements CommandExecutor {
         }
 
         sendPrefixed(sender, Config.getLanguage("commands.message.reloaded"));
+    }
+
+    private void handleStats(CommandSender sender, String[] args) {
+        if (!Config.statistics_enabled || Main.getInstance().getStatisticsManager() == null) {
+            sender.sendMessage(ColorUtil.color("&c战绩统计功能未启用!"));
+            return;
+        }
+        StatisticsManager manager = Main.getInstance().getStatisticsManager();
+        if (args.length >= 2) {
+            String targetName = args[1];
+            Bukkit.getScheduler().runTaskAsynchronously(Main.getInstance(), () -> {
+                PlayerStatistic stat = manager.findStatisticByName(targetName);
+                Bukkit.getScheduler().runTask(Main.getInstance(), () -> {
+                    if (stat == null) {
+                        sender.sendMessage(ColorUtil.color("&c找不到玩家 &f" + targetName + " &c的战绩数据!"));
+                        return;
+                    }
+                    manager.formatProfileLines(stat).forEach(sender::sendMessage);
+                });
+            });
+            return;
+        }
+        if (!(sender instanceof Player)) {
+            sender.sendMessage(ColorUtil.color("&c控制台查询请指定玩家名: /bwsba stats <玩家名>"));
+            return;
+        }
+        Player player = (Player) sender;
+        Bukkit.getScheduler().runTaskAsynchronously(Main.getInstance(), () -> {
+            PlayerStatistic stat = manager.getStatistic(player.getUniqueId(), player.getName());
+            Bukkit.getScheduler().runTask(Main.getInstance(), () -> {
+                if (stat == null) {
+                    player.sendMessage(ColorUtil.color("&c暂无战绩数据!"));
+                    return;
+                }
+                manager.formatProfileLines(stat).forEach(player::sendMessage);
+            });
+        });
     }
 
     private void handleTask(CommandSender sender, String[] args) {

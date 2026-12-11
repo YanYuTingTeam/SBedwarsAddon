@@ -56,8 +56,20 @@ public class Holographic {
         if (Config.holographic_bed_title_bed_alive_enabled) {
             arena.getTasks().later(() -> {
                 for (Team team : game.getTeams().values()) {
-                    Location location = team.getTargetHeadBlock().clone().add(0.5, 0, 0.5);
-                    HolographicAPI holo = new HolographicAPI(location.clone().add(0, -1.25, 0), Config.holographic_bedtitle_bed_alive_title);
+                    // 队伍没有人或床已不存在(SBW 未生成床)时不创建床全息字
+                    if (team.getPlayers().isEmpty() || team.isDead(game)) {
+                        continue;
+                    }
+                    Location targetHead = team.getTargetHeadBlock();
+                    if (targetHead == null) {
+                        continue;
+                    }
+                    Location location = targetHead.clone().add(0.5, 0, 0.5);
+                    String teamColor = team.getChatColor() != null ? team.getChatColor().toString() : "";
+                    String title = Config.holographic_bedtitle_bed_alive_title
+                            .replace("{color}", teamColor)
+                            .replace("{team}", team.getName());
+                    HolographicAPI holo = new HolographicAPI(location.clone().add(0, -1.25, 0), title);
                     for (Player player : team.getPlayers()) {
                         holo.display(player);
                     }
@@ -65,7 +77,7 @@ public class Holographic {
                     arena.getTasks().repeat(new Consumer<ArenaTask>() {
                         @Override
                         public void accept(ArenaTask task) {
-                            if (team.isDead(game)) {
+                            if (team.isDead(game) || team.getPlayers().isEmpty()) {
                                 task.cancel();
                                 holo.remove();
                             }

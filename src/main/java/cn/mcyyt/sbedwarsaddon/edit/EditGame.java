@@ -30,28 +30,112 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerKickEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.scheduler.BukkitRunnable;
+import org.bukkit.scheduler.BukkitTask;
 
+import java.lang.reflect.Field;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class EditGame implements Listener {
+
+    /** 管理员执行编辑/停止房间后的防 Bungee 误踢保护窗口(毫秒). */
+    private static final Map<UUID, Long> PROTECT_EDIT_KICK_UNTIL = new ConcurrentHashMap<>();
 
     public EditGame() {
         onPacketSending();
     }
 
     public static void editGame(Player player, Game game) {
+        protectEditFromBungee(player);
         // 先调用 ScreamingBedWars 的 /bw admin <地图> edit 进入真实编辑会话, 否则后续所有 /bw admin 子命令都会被 SBW 拒绝
         Bukkit.dispatchCommand(player, "bw admin " + game.getName() + " edit");
+        // Bungee 模式下停房编辑会触发 internalLeavePlayer -> BungeeUtils$1 跨服传送/踢出, 立即取消该延迟任务
+        cancelBedwarsBungeeTasks(player);
         openMenu(player, game);
         removeEditItem(player);
         giveItems(player, game);
+    }
+
+    private static void protectEditFromBungee(Player player) {
+        if (player != null) {
+            PROTECT_EDIT_KICK_UNTIL.put(player.getUniqueId(), System.currentTimeMillis() + 3000L);
+        }
+    }
+
+    private static void cancelBedwarsBungeeTasks(Player player) {
+        if (player == null) {
+            return;
+        }
+        UUID targetId = player.getUniqueId();
+        for (BukkitTask task : Bukkit.getScheduler().getPendingTasks()) {
+            Plugin owner = task.getOwner();
+            if (owner == null || !"BedWars".equalsIgnoreCase(owner.getName())) {
+                continue;
+            }
+            Runnable runnable = extractTaskRunnable(task);
+            if (runnable == null) {
+                continue;
+            }
+            String className = runnable.getClass().getName();
+            if (!className.startsWith("org.screamingsandals.bedwars.utils.BungeeUtils$")
+                    && !className.startsWith("org.screamingsandals.bedwars.game.GamePlayer$")) {
+                continue;
+            }
+            if (runnableReferencesPlayer(runnable, targetId)) {
+                task.cancel();
+            }
+        }
+    }
+
+    private static Runnable extractTaskRunnable(BukkitTask task) {
+        Class<?> clazz = task.getClass();
+        while (clazz != null && clazz != Object.class) {
+            for (Field field : clazz.getDeclaredFields()) {
+                if (BukkitTask.class.isAssignableFrom(field.getType())) {
+                    continue;
+                }
+                if (Runnable.class.isAssignableFrom(field.getType())) {
+                    try {
+                        field.setAccessible(true);
+                        Object val = field.get(task);
+                        if (val instanceof Runnable && !(val instanceof BukkitTask)) {
+                            return (Runnable) val;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            clazz = clazz.getSuperclass();
+        }
+        return null;
+    }
+
+    private static boolean runnableReferencesPlayer(Object runnable, UUID targetId) {
+        Class<?> clazz = runnable.getClass();
+        while (clazz != null && clazz != Object.class) {
+            for (Field field : clazz.getDeclaredFields()) {
+                if (Player.class.isAssignableFrom(field.getType())) {
+                    try {
+                        field.setAccessible(true);
+                        Object val = field.get(runnable);
+                        if (val instanceof Player && targetId.equals(((Player) val).getUniqueId())) {
+                            return true;
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+            clazz = clazz.getSuperclass();
+        }
+        return false;
     }
 
     private static void openMenu(Player player, Game game) {
@@ -564,7 +648,9 @@ public class EditGame implements Listener {
                     case 41:
                         player.closeInventory();
                         if (game.getDelegate() != null) {
+                            protectEditFromBungee(player);
                             game.getDelegate().stop();
+                            cancelBedwarsBungeeTasks(player);
                             player.sendMessage(ColorUtil.color("&c已停止游戏: &f" + game_name));
                         }
                         break;
@@ -648,6 +734,23 @@ public class EditGame implements Listener {
                     Main.getInstance().getEditHolographicManager().displayGameLocation(player, game.getName());
                 }
             }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onPlayerKick(PlayerKickEvent e) {
+        UUID id = e.getPlayer().getUniqueId();
+        Long until = PROTECT_EDIT_KICK_UNTIL.get(id);
+        if (until == null) {
+            return;
+        }
+        if (System.currentTimeMillis() > until) {
+            PROTECT_EDIT_KICK_UNTIL.remove(id);
+            return;
+        }
+        String reason = e.getReason();
+        if (reason != null && reason.contains("Bedwars can't properly transfer player through bungee network")) {
+            e.setCancelled(true);
         }
     }
 

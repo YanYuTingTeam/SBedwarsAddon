@@ -59,6 +59,10 @@ do_not_drink_randomevent_same_effect: true
 fast_respawn: true
 
 
+#禁用原版成就(进度)播报与获得
+disable_advancements: true
+
+
 #子服 MOTD 管理 (用于配合外部跨服匹配/加入插件识别本服房间余量)
 #启用后会覆盖 ScreamingBedWars 自带的 Bungee MOTD
 #可用变量:
@@ -82,6 +86,34 @@ motd:
   all_full: "&c所有房间已满"
   # 无任何已启用房间
   no_game: "&c无可用房间"
+
+
+#战绩统计系统 (参考 BedwarsRel 局末结算统计, 包含连杀/最终击杀/拆床/K/D/胜负/积分)
+#查询指令: /bwsba stats [玩家名]
+statistics:
+  # 是否启用战绩统计
+  enabled: true
+  # 存储方式: yaml (保存在 plugins/SBedwarsAddon/database/stats.yml) 或 mysql
+  type: yaml
+  # 游戏结束时是否向每位玩家发送个人战绩结算与本局增量对比
+  show-on-game-end: true
+  # 积分规则
+  scores:
+    kill: 10
+    final-kill: 20
+    bed-destroy: 25
+    win: 50
+    lose: 0
+    die: 0
+  # MySQL 配置 (当 type 为 mysql 时生效)
+  mysql:
+    host: '127.0.0.1'
+    port: 3306
+    database: 'bedwars'
+    username: 'root'
+    password: 'password'
+    table: 'sbw_stats_players'
+    use-ssl: false
 
 
 #聊天格式
@@ -1243,7 +1275,7 @@ holographic:
       enabled: true
 
       #标题
-      title: "&c保护你的床！"
+      title: "{color}保护你的床！"
 
     #床被摧毁时
     bed_destroyed:

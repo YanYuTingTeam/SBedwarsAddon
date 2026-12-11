@@ -31,7 +31,7 @@ public class CommandTabCompleter implements TabCompleter {
 
     private List<String> getSuggest(CommandSender sender, String[] args) {
         if (args.length == 1) {
-            return Arrays.asList("help", "shop", "spawner", "edit", "reload", "task", "title", "message", "randomevent");
+            return Arrays.asList("help", "stats", "shop", "spawner", "edit", "reload", "task", "title", "message", "randomevent");
         }
         if (args.length == 2) {
             if (args[0].equalsIgnoreCase("shop")) {

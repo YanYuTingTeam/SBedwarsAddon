@@ -103,11 +103,10 @@ public class Team {
             return false;
         }
         try {
-            if (!runningTeam.isTargetBlockExists()) {
-                return true;
-            }
+            // 直接以 ScreamingBedWars 的 isTargetBlockExists() 为准，避免 Addon 与 SBW 对床状态判断不一致导致重生后隐身
+            return !runningTeam.isTargetBlockExists();
         } catch (Throwable ignored) {
-            // fall back to checking the actual block below
+            // 仅在旧版 API 不支持 isTargetBlockExists 时回退检查方块
         }
         Location head = runningTeam.getTargetBlock();
         if (head == null || head.getWorld() == null || game == null) {
