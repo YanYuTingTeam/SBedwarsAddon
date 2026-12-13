@@ -34,6 +34,10 @@ public class Config {
     public static boolean do_not_drink_randomevent_same_effect;
     public static boolean fast_respawn;
     public static boolean disable_advancements;
+    public static boolean balance_teams;
+    public static boolean disable_collision;
+    public static boolean void_instant_death;
+    public static double void_instant_death_y;
     public static boolean motd_enabled;
     public static String motd_waiting;
     public static String motd_last_room_waiting;
@@ -370,6 +374,10 @@ public class Config {
         do_not_drink_randomevent_same_effect = config.getBoolean("do_not_drink_randomevent_same_effect");
         fast_respawn = config.getBoolean("fast_respawn");
         disable_advancements = config.getBoolean("disable_advancements", true);
+        balance_teams = config.getBoolean("balance_teams", true);
+        disable_collision = config.getBoolean("disable_collision", true);
+        void_instant_death = config.getBoolean("void_instant_death.enabled", true);
+        void_instant_death_y = config.getDouble("void_instant_death.y", 0.0D);
         motd_enabled = config.getBoolean("motd.enabled", false);
         motd_waiting = ColorUtil.color(config.getString("motd.waiting", "&a等待加入 &7({available}/{total})"));
         motd_last_room_waiting = ColorUtil.color(config.getString("motd.last_room_waiting", "&e仅剩最后1个房间可加入"));

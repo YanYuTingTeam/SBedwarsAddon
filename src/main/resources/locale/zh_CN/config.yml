@@ -63,6 +63,21 @@ fast_respawn: true
 disable_advancements: true
 
 
+#优先平均自动分队 (BedwarsRel 风格: 未选队玩家按全队人数最少优先平均分配，避免 3 人分成 2 红 1 蓝)
+balance_teams: true
+
+
+#关闭玩家实体碰撞箱 (防止玩家之间互相挤压)
+disable_collision: true
+
+
+#掉虚空直接死亡 (不再缓慢逐跳扣血)
+void_instant_death:
+  enabled: true
+  # 触发立刻死亡的 Y 坐标阈值 (默认 0.0)
+  y: 0.0
+
+
 #子服 MOTD 管理 (用于配合外部跨服匹配/加入插件识别本服房间余量)
 #启用后会覆盖 ScreamingBedWars 自带的 Bungee MOTD
 #可用变量:

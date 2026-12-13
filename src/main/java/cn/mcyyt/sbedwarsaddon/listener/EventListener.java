@@ -265,12 +265,7 @@ public class EventListener implements Listener {
         }
         if (!e.getItem().getType().equals(Material.POTION)) return;
 
-        final int consumedSlot;
-        if (BedwarsRel.getInstance().getCurrentVersion().startsWith("v1_8")) {
-            consumedSlot = player.getInventory().getHeldItemSlot();
-        } else {
-            consumedSlot = player.getInventory().getHeldItemSlot() + 36;
-        }
+        final int consumedSlot = player.getInventory().getHeldItemSlot();
 
         ItemStack itemStack = e.getItem().clone();
         PotionMeta potionMeta = (PotionMeta) itemStack.getItemMeta();

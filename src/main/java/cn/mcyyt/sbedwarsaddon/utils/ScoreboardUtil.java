@@ -175,6 +175,13 @@ public class ScoreboardUtil {
             }
 
             scoreTeam.setAllowFriendlyFire(BedwarsRel.getInstance().getConfig().getBoolean("friendlyfire"));
+            if (Config.disable_collision) {
+                try {
+                    scoreTeam.setOption(org.bukkit.scoreboard.Team.Option.COLLISION_RULE,
+                            org.bukkit.scoreboard.Team.OptionStatus.NEVER);
+                } catch (Throwable ignored) {
+                }
+            }
             applyTeamText(scoreTeam, team);
 
             for (Player pl : team.getPlayers()) {

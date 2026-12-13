@@ -267,5 +267,7 @@ public class Main extends JavaPlugin {
         Bukkit.getPluginManager().registerEvents(new KillSoulItem(), this);
         Bukkit.getPluginManager().registerEvents(new MotdManager(), this);
         Bukkit.getPluginManager().registerEvents(new DisableAdvancements(), this);
+        Bukkit.getPluginManager().registerEvents(new BalanceTeams(), this);
+        Bukkit.getPluginManager().registerEvents(new NoCollisionAndVoidDeath(), this);
     }
 }
