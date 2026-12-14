@@ -286,13 +286,21 @@ public class EventListener implements Listener {
             }
         }
 
-        // 清空药水瓶
+        // 清空药水瓶 (兼容堆叠药水喝完后空瓶落到其它格子的情况，同时清理副手并同步客户端)
         if (Config.clear_bottle) {
             Bukkit.getScheduler().runTask(Main.getInstance(), () -> {
-                ItemStack inSlot = player.getInventory().getItem(consumedSlot);
-                if (inSlot != null && inSlot.getType() == Material.GLASS_BOTTLE) {
-                    player.getInventory().setItem(consumedSlot, new ItemStack(Material.AIR));
+                if (!player.isOnline()) {
+                    return;
                 }
+                player.getInventory().remove(Material.GLASS_BOTTLE);
+                try {
+                    ItemStack offHand = player.getInventory().getItemInOffHand();
+                    if (offHand != null && offHand.getType() == Material.GLASS_BOTTLE) {
+                        player.getInventory().setItemInOffHand(new ItemStack(Material.AIR));
+                    }
+                } catch (Throwable ignored) {
+                }
+                player.updateInventory();
             });
         }
     }

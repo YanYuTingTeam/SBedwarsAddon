@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'cn.mcyyt'
-version = '1.2.5'
+version = '1.2.6'
 description = 'Addon for ScreamingBedwars - Visit mc.mcyyt.cn for more info'
 
 repositories {
